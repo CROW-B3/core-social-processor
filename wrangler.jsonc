@@ -1,10 +1,71 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "cloudflare-workers-containers-hono-template",
+  "name": "crow-social-processor",
   "main": "src/index.ts",
   "compatibility_date": "2025-12-17",
+  "compatibility_flags": ["nodejs_compat"],
   "observability": {
     "enabled": true,
-    "head_sampling_rate": 1,
+    "head_sampling_rate": 1
   },
+  "ai": {
+    "binding": "AI"
+  },
+  "vars": {
+    "ENVIRONMENT": "prod",
+    "AI_GATEWAY_ID": "crow-ai-gateway"
+  },
+  "queues": {
+    "producers": [
+      {
+        "binding": "INTERACTION_QUEUE",
+        "queue": "crow-interaction-queue"
+      }
+    ],
+    "consumers": [
+      {
+        "queue": "crow-social-processing-queue",
+        "max_batch_size": 5,
+        "max_batch_timeout": 30,
+        "max_retries": 3,
+        "retry_delay": 60
+      }
+    ]
+  },
+  "env": {
+    "dev": {
+      "name": "crow-social-processor-dev",
+      "vars": {
+        "ENVIRONMENT": "dev",
+        "AI_GATEWAY_ID": "crow-ai-gateway"
+      },
+      "ai": {
+        "binding": "AI"
+      },
+      "queues": {
+        "producers": [
+          {
+            "binding": "INTERACTION_QUEUE",
+            "queue": "crow-interaction-queue-dev"
+          }
+        ],
+        "consumers": [
+          {
+            "queue": "crow-social-processing-queue-dev",
+            "max_batch_size": 5,
+            "max_batch_timeout": 30,
+            "max_retries": 3,
+            "retry_delay": 60
+          }
+        ]
+      }
+    },
+    "local": {
+      "name": "crow-social-processor-local",
+      "vars": {
+        "ENVIRONMENT": "local",
+        "AI_GATEWAY_ID": "crow-ai-gateway"
+      }
+    }
+  }
 }
