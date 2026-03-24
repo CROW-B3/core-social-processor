@@ -21,7 +21,7 @@
     "@antfu/eslint-config": "^6.7.1",
     "@hono/swagger-ui": "^0.5.2",
     "@hono/zod-openapi": "^1.1.5",
-    "hono": "^4.11.1",
+    "hono": "^4.12.9",
     "jiti": "^2.6.1",
     "zod": "^4.2.1"
   },
