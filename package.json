@@ -1,36 +1,36 @@
 {
-  "name": "cloudflare-workers-containers-hono-template",
-  "description": "Hono-powered Cloudflare Worker that routes requests to a serverless Container backend (Workers Containers) via @cloudflare/containers.",
+  "name": "crow-social-processor",
+  "description": "Cloudflare Worker that processes social media posts from queue, aggregates with k-anonymity, and forwards to interaction service",
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev",
-    "dev:docker": "docker compose -f docker-compose.workerd.yml up --build",
-    "deploy": "wrangler deploy --minify",
+    "dev": "wrangler dev --port 8019",
+    "deploy": "wrangler deploy --minify --env production",
+    "deploy:dev": "wrangler deploy --minify --env dev",
     "cf-typegen": "wrangler types --env-interface CloudflareBindings",
     "prepare": "husky",
     "lint": "eslint src/",
     "lint:fix": "eslint src/ --fix",
     "format": "bun run prettier src/ --write",
-    "bun:dev": "bun run --watch src/index.ts",
-    "bun:start": "bun run src/index.ts",
-    "bun:build": "bun build src/index.ts --compile --outfile server",
-    "test": "vitest run",
-    "test:watch": "vitest"
+    "db:migrate:local": "wrangler d1 migrations apply DB",
+    "db:migrate:dev": "wrangler d1 migrations apply DB --env dev --remote",
+    "db:migrate:prod": "wrangler d1 migrations apply DB --env production --remote"
   },
   "dependencies": {
     "@antfu/eslint-config": "^6.7.1",
     "@hono/swagger-ui": "^0.5.2",
     "@hono/zod-openapi": "^1.1.5",
+    "drizzle-orm": "^0.45.1",
     "hono": "^4.11.1",
     "jiti": "^2.6.1",
     "zod": "^4.2.1"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^4.20240124.0",
     "@commitlint/config-conventional": "^20.2.0",
+    "drizzle-kit": "^0.31.8",
     "husky": "^9.1.7",
     "lint-staged": "^16.2.7",
     "prettier": "^3.7.4",
-    "vitest": "^4.1.0",
     "wrangler": "^4.55.0"
   },
   "lint-staged": {
