@@ -1,27 +1,27 @@
 import type {
+  ComputedAggregateStats,
+  DirectProcessRequest,
   Environment,
   PlatformPost,
   ProcessorQueueMessage,
   R2Envelope,
   SupportedPlatform,
-  DirectProcessRequest,
-  ComputedAggregateStats,
 } from './types';
 import { OpenAPIHono } from '@hono/zod-openapi';
+import { and, eq } from 'drizzle-orm';
+import { drizzle } from 'drizzle-orm/d1';
 import { cors } from 'hono/cors';
 import { logger } from 'hono/logger';
-import { drizzle } from 'drizzle-orm/d1';
-import { eq, and } from 'drizzle-orm';
 import {
-  socialTopicMetrics,
   socialPlatformMetrics,
+  socialTopicMetrics,
 } from './db/schema';
 import {
   aggregatePosts,
-  enforceKAnonymity,
   computeAggregateStats,
+  enforceKAnonymity,
 } from './lib/aggregator';
-import { HealthRoute, GetMetricsRoute, ProcessRoute } from './routes';
+import { GetMetricsRoute, HealthRoute, ProcessRoute } from './routes';
 
 const app = new OpenAPIHono<{ Bindings: Environment }>();
 
@@ -51,7 +51,7 @@ app.openapi(GetMetricsRoute, async c => {
   try {
     const db = drizzle(c.env.DB);
 
-    let conditions = [eq(socialTopicMetrics.orgId, orgId)];
+    const conditions = [eq(socialTopicMetrics.orgId, orgId)];
     if (platform) {
       conditions.push(eq(socialTopicMetrics.platform, platform));
     }
@@ -64,10 +64,10 @@ app.openapi(GetMetricsRoute, async c => {
       .from(socialTopicMetrics)
       .where(and(...conditions));
 
-    return c.json({ orgId, metrics });
+    return c.json({ orgId, metrics }, 200 as const);
   } catch (error) {
     console.error('Error fetching metrics:', error);
-    return c.json({ error: String(error) }, 500);
+    return c.json({ error: String(error) }, 500 as const);
   }
 });
 
@@ -86,10 +86,10 @@ app.openapi(ProcessRoute, async c => {
       body.batchId,
       body.posts
     );
-    return c.json(result);
+    return c.json(result, 200 as const);
   } catch (error) {
     console.error('Process error:', error);
-    return c.json({ error: String(error) }, 500);
+    return c.json({ error: String(error) }, 500 as const);
   }
 });
 
@@ -122,7 +122,7 @@ async function processBatch(
   topicsStored: number;
   interactionsCreated: number;
 }> {
-  console.log(
+  console.warn(
     `Processing batch ${batchId}: ${posts.length} posts from ${platform} for org=${orgId}`
   );
 
@@ -131,7 +131,7 @@ async function processBatch(
   // 1. Aggregate posts in-memory
   const aggregates = aggregatePosts(posts, { orgId, platform, date });
   const topicsFound = aggregates.topics.size;
-  console.log(`Found ${topicsFound} topics before k-anonymity`);
+  console.warn(`Found ${topicsFound} topics before k-anonymity`);
 
   // 2. Enforce k-anonymity (k≥5)
   const filtered = enforceKAnonymity(aggregates, 5);
@@ -183,7 +183,7 @@ async function processBatch(
     const totalViews = posts.reduce((s, p) => s + p.engagement.views, 0);
 
     // Simple sentiment distribution from all posts
-    let positive = 0, negative = 0, neutral = 0;
+    let positive = 0; let negative = 0; let neutral = 0;
     for (const [, agg] of filtered.topics.entries()) {
       const dist = computeAggregateStats(agg).sentimentDistribution;
       positive += dist.positive || 0;
@@ -197,7 +197,7 @@ async function processBatch(
       date,
       platform,
       totalMentions: totalPosts,
-      totalPosts: totalPosts,
+      totalPosts,
       totalComments,
       totalReplies: 0,
       avgSentimentScore: positive > negative ? 0.3 : negative > positive ? -0.3 : 0,
@@ -236,7 +236,7 @@ async function processBatch(
     }
   }
 
-  console.log(
+  console.warn(
     `Batch ${batchId} complete: ${posts.length} posts, ${topicsFound} topics found, ${topicsStored} stored, ${interactionsCreated} interactions created`
   );
 
@@ -301,7 +301,7 @@ async function postToInteractionService(
 
   try {
     const url = `${env.INTERACTION_SERVICE_URL}/api/v1/interactions/create-interaction`;
-    console.log(`POSTing interaction to ${url} for topic=${topicLabel}`);
+    console.warn(`POSTing interaction to ${url} for topic=${topicLabel}`);
 
     const response = await fetch(url, {
       method: 'POST',
@@ -320,7 +320,7 @@ async function postToInteractionService(
     }
 
     const result = await response.json();
-    console.log(`Interaction created for topic=${topicLabel}:`, result);
+    console.warn(`Interaction created for topic=${topicLabel}:`, result);
     return true;
   } catch (error) {
     console.error(`Interaction service POST failed:`, error);
@@ -336,11 +336,11 @@ async function handleQueueBatch(
   batch: MessageBatch<ProcessorQueueMessage>,
   env: Environment
 ): Promise<void> {
-  console.log(`Queue batch received: ${batch.messages.length} messages`);
+  console.warn(`Queue batch received: ${batch.messages.length} messages`);
 
   for (const message of batch.messages) {
     const msg = message.body;
-    console.log(
+    console.warn(
       `Processing queue message: batch=${msg.batchId} platform=${msg.platform} r2Key=${msg.r2Key}`
     );
 
@@ -368,7 +368,7 @@ async function handleQueueBatch(
       // Delete R2 after processing (privacy: don't keep raw data)
       try {
         await env.RAW_DATA_BUCKET.delete(msg.r2Key);
-        console.log(`Deleted R2 object: ${msg.r2Key}`);
+        console.warn(`Deleted R2 object: ${msg.r2Key}`);
       } catch (deleteError) {
         console.warn(`Failed to delete R2 object ${msg.r2Key}:`, deleteError);
       }

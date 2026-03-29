@@ -1,4 +1,4 @@
-import type { PlatformPost, TopicAggregate, AggregateMap } from '../types';
+import type { AggregateMap, PlatformPost, TopicAggregate } from '../types';
 
 /**
  * AGGREGATE-ONLY PROCESSOR
@@ -97,7 +97,7 @@ export function enforceKAnonymity(aggregates: AggregateMap, k: number = 5): Aggr
     }
   }
 
-  console.log(`✅ K-anonymity enforced: ${filtered.topics.size}/${aggregates.topics.size} topics kept (k≥${k})`);
+  console.warn(`✅ K-anonymity enforced: ${filtered.topics.size}/${aggregates.topics.size} topics kept (k≥${k})`);
 
   return filtered;
 }
@@ -278,7 +278,7 @@ function extractKeywords(content: string): string[] {
  * - Match product names, SKUs, common aliases
  * - Current: Returns empty (requires product catalog integration)
  */
-function extractProductMentions(content: string): string[] {
+function extractProductMentions(_content: string): string[] {
   // Placeholder for product matching
   // In production: Query D1 for products, match against content
   // Example: const products = await db.select().from(products).where(eq(products.orgId, orgId));

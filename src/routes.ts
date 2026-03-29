@@ -1,5 +1,5 @@
 import { createRoute, z } from '@hono/zod-openapi';
-import { HealthSchema, MetricsSchema, ProcessResultSchema, ErrorSchema } from './types';
+import { ErrorSchema, HealthSchema, MetricsSchema, ProcessResultSchema } from './types';
 
 export const HealthRoute = createRoute({
   method: 'get',
